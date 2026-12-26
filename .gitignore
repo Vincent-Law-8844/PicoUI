@@ -24,6 +24,7 @@ CMakeUserPresets.json
 .vscode/
 
 # Local notes, scratch files and credentials
+/.codex-attachments/
 /local-notes/
 /tmp/
 /temp/

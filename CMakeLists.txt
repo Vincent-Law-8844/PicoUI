@@ -32,10 +32,20 @@ if(NOT TARGET lvgl)
     target_link_libraries(lvgl PUBLIC SDL2::SDL2)
 endif()
 
-add_library(picoui STATIC src/theme/palette.c src/components/controls.c)
+add_library(picoui STATIC src/theme/palette.c src/components/controls.c
+    src/components/icons.c src/patterns/menu.c)
 target_include_directories(picoui PUBLIC include)
 target_compile_features(picoui PUBLIC c_std_99)
 target_link_libraries(picoui PUBLIC lvgl)
+
+option(PICOUI_SETTINGS "Build the Settings example" ${PICOUI_SIMULATOR})
+if(PICOUI_SETTINGS OR PICOUI_SIMULATOR)
+    add_library(picoui_settings STATIC examples/settings/settings.c examples/settings/settings.h
+        examples/settings/appearance.c examples/settings/appearance.h
+        examples/settings/quick_settings.c examples/settings/quick_settings.h)
+    target_include_directories(picoui_settings PUBLIC examples/settings)
+    target_link_libraries(picoui_settings PUBLIC picoui)
+endif()
 
 if(PICOUI_SIMULATOR)
     add_library(showcase STATIC showcase/showcase.c showcase/pages/buttons.c

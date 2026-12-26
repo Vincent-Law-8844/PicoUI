@@ -2,11 +2,17 @@
 
 面向嵌入式小屏幕的 LVGL 设计系统与组件库。PicoUI 参考 [Google Material Design 3](https://m3.material.io/)，为菜单、设置等多页面界面提供统一的颜色、排版、控件状态和触摸反馈。
 
-**当前进度**　可在 macOS 上运行英文控件图鉴，使用 LVGL 9.6.0、SDL2 和 RGB565。当前实现浅色主题，所有交互仅影响窗口内的演示状态。退出后不保存，也不会播放音频、写入文件或改变系统设置。
+## 应用示例
 
-| Buttons | Selection | Levels |
-| --- | --- | --- |
-| ![Buttons](docs/buttons.png) | ![Selection](docs/selection.png) | ![Levels](docs/levels.png) |
+目前已有 **1 个应用示例**。
+
+### [Settings · 小屏设置菜单](examples/settings/documentation.md)
+
+用 8 个分组组织 22 个设置入口，演示快捷开关、主题预览和设备状态提示。点击下方截图可查看控件清单、设计思路和八种屏幕尺寸的显示效果。
+
+[![Settings 首页 · 320 × 480 竖屏，点击查看示例文档](examples/settings/images/screens/home-320x480.png)](examples/settings/documentation.md)
+
+示例使用英文界面和模拟数据，退出后重置。可直接运行 `./run.sh --example settings`。
 
 ## 在 Mac 上运行
 
@@ -16,9 +22,37 @@
 ./run.sh
 ```
 
-默认以 **320 × 480** 打开 Buttons 页。可以用 `--size` 设置宽高，用 `--page` 选择启动页。宽高均以像素为单位，范围为 240 到 1024。修改代码后关闭窗口，重新运行脚本即可增量编译。
+默认以 **320 × 480** 打开 Settings 首页。按住左键上下拖动或使用滚轮浏览。用 `--list-sizes` 查看八种预设，`--size` 选择其中一种，宽度在前。要换方向，按对应的宽高重新启动。用 `--page` 直达某页，`--help` 列出全部入口。
 
 ```sh
+./run.sh --list-sizes
+./run.sh --example settings --page theme
+./run.sh --page quick
+./run.sh --size 240x320 --page status
+./run.sh --size 800x480 --page home
+```
+
+- **Theme** 提供 Dark 和 Light 两种模式与六种主题色。选择后先看局部预览，按 Apply 更新当前 Settings 的全部页面。直接返回会放弃更改。按 Reset 恢复默认的深青色预览，再按 Apply 生效。
+- **Quick settings** 按四列排列快捷开关，支持 1×1、1×2、1×4、2×2 四种尺寸（行×列）。例如点击 Wi-Fi，返回首页和网络详情都能看到变化。[查看浅色主题截图](docs/quick.png)
+- **Device status** 用绿、蓝、琥珀橙、红表示成功、信息、警告、错误。四类颜色跟随明暗模式调整，含义独立于主题色。可以在 Wi-Fi 中选 Guest 查看网络警告。
+
+### 移植 Settings 时的字体配置
+
+Settings 使用 LVGL 内置的 Montserrat 12、14、16、20、24、32、40。32 用于大标题和统计数字，40 用于存储用量。每个字号都要单独启用。Mac 通过 [simulator/lv_conf.h](simulator/lv_conf.h) 配置，ESP-IDF 工程需要在自己的 LVGL 配置中启用这些字号。已有前五个字号的图鉴工程可以在 Settings 的 `sdkconfig.defaults` 中补上以下两项，构建时确认生成的 `sdkconfig` 已包含它们。
+
+```ini
+CONFIG_LV_FONT_MONTSERRAT_32=y
+CONFIG_LV_FONT_MONTSERRAT_40=y
+```
+
+### 控件图鉴
+
+| Buttons | Selection | Levels |
+| --- | --- | --- |
+| ![Buttons](docs/buttons.png) | ![Selection](docs/selection.png) | ![Levels](docs/levels.png) |
+
+```sh
+./run.sh --example showcase
 ./run.sh --size 240x240 --page selection
 ./run.sh --size 240x320 --page levels
 ./run.sh --size 480x320 --page buttons
@@ -36,17 +70,20 @@
 
 ```sh
 ./run.sh --page levels --snapshot build/levels.bmp
-cmake --build build --target test_showcase
+cmake --build build --target picoui_sim test_showcase test_settings test_palette test_quick test_wheel
 ctest --test-dir build --output-on-failure
 ```
 
-测试通过 SDL2 注入鼠标事件，覆盖 240 × 240、240 × 320、320 × 480 和 480 × 320。图鉴使用 LVGL 内置的 Montserrat 字体与符号，当前只提供英文界面。
+交互测试通过 SDL2 注入鼠标事件，覆盖全部八种启动预设。另有命令行测试检查默认画面、截图分辨率和非法参数。图鉴使用 LVGL 内置的 Montserrat 字体与符号，当前只提供英文界面。
 
 ## 从哪里开始改
 
 | 修改内容 | 入口 |
 | --- | --- |
-| 主题配色 | [src/theme/palette.c](src/theme/palette.c) |
+| 从 RGB 主题色和明暗模式生成调色板 | [src/theme/palette.c](src/theme/palette.c) 的 `pico_theme_make` |
+| 设置页路由与会话状态 | [examples/settings/settings.c](examples/settings/settings.c) |
+| 主题编辑、状态示例与四列快捷开关 | [appearance.c](examples/settings/appearance.c) 和 [quick_settings.c](examples/settings/quick_settings.c) |
+| 可复用分组菜单 | [menu.h](include/picoui/menu.h) 和 [menu.c](src/patterns/menu.c) |
 | 基础控件样式与构造函数 | [src/components/controls.c](src/components/controls.c) 和 [公开头文件](include/picoui/picoui.h) |
 | 页眉、行距、导航与手势 | [showcase/showcase.c](showcase/showcase.c) |
 | 各页控件与回调 | [buttons.c](showcase/pages/buttons.c)、[selection.c](showcase/pages/selection.c)、[levels.c](showcase/pages/levels.c) |
@@ -132,7 +169,7 @@ picoui/
 
 - [x] 在 macOS 上启动模拟器，能选择分辨率和图鉴初始页。
 - [x] 点击和滑动翻页，进度条、滑条、步进器联动，换页后状态保留。
-- [ ] 分别打开菜单和设置示例。
+- [x] 在 Settings 示例中从分组菜单进入详情页，返回时恢复滚动位置。
 - [ ] 在图鉴中查看 10 种基础组件，并操作各自适用的按下、选中、禁用等状态。
 - [ ] 切换浅色与深色主题，检查两个示例页面中的同类控件是否同步更新。
 - [ ] 在三种分辨率下检查文字、布局和点击范围，确保内容可访问，相邻控件不会误触。
