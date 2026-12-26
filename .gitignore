@@ -1,0 +1,38 @@
+# CMake, LVGL downloads and generated binaries
+/build*/
+/cmake-build-*/
+/out/
+/_deps/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+CMakeUserPresets.json
+*.app/
+*.dSYM/
+*.o
+*.a
+*.elf
+*.bin
+*.exe
+*.log
+
+# Editor and machine settings
+.DS_Store
+.vs/
+.idea/
+.vscode/
+
+# Local notes, scratch files and credentials
+/local-notes/
+/tmp/
+/temp/
+/.tmp/
+*.tmp
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx

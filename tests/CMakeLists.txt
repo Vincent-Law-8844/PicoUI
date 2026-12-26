@@ -1,0 +1,7 @@
+add_executable(test_showcase test_showcase.c)
+target_link_libraries(test_showcase PRIVATE showcase SDL2::SDL2)
+foreach(size IN ITEMS 240x240 240x320 320x480 480x320)
+    string(REPLACE "x" ";" dimensions "${size}")
+    add_test(NAME input_${size} COMMAND test_showcase ${dimensions})
+    set_tests_properties(input_${size} PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy" TIMEOUT 15)
+endforeach()
